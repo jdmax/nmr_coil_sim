@@ -21,35 +21,23 @@ CELLS = [(15.0, 50.0), (20.0, 50.0)]
 DATA_PATH = "web/data/default.json"
 EXPLORER_PATH = "web/explorer.html"
 
-# explorer_template.html is a page body (its own <title>, <style>, markup and script);
-# this wraps it in a complete document for static hosting.
+# explorer_template.html is a page body (its own <title>, theme links, <style>, markup, footer and
+# script); this wraps it in a complete document for static hosting. The page's look comes from
+# https://jmaxwell.org/theme.css (group g-nmr), so the single file needs a network connection to be styled.
 HEAD = """<!doctype html>
-<html lang="en">
+<html lang="en" class="g-nmr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Coil Raster Explorer: raster sampling, deuteron signal bias and tunability of cw-NMR coils on polarized target cells (preset coils, single file).">
 <meta name="author" content="J. Maxwell">
 <style>
-:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-html, body { margin: 0; }
-body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 """
-FOOT_LINKS = """  <footer class="notes" style="font-size:0.8rem">
-    Single-file version with the preset coils. To design and compute your own coils in the browser, use the
-    <a href="./" style="color:var(--copper)">full explorer</a>. Source and tests:
-    <a href="https://github.com/jdmax/nmr_coil_sim" style="color:var(--copper)">github.com/jdmax/nmr_coil_sim</a>.<br>
-    By <a href="https://orcid.org/0000-0003-2710-4646" style="color:var(--copper)">J. Maxwell</a>. © 2026 J. Maxwell,
-    <a href="https://github.com/jdmax/nmr_coil_sim/blob/main/LICENSE" style="color:var(--copper)">MIT license</a>.
-  </footer>
-</div>
-
-<script>"""
 TAIL = """
 </body>
 </html>
@@ -72,10 +60,8 @@ def compute_data() -> str:
 
 def write_explorer(blob: str) -> None:
     body = open("explorer_template.html", encoding="utf-8").read()
-    marker = "</div>\n\n<script>"
-    if body.count(marker) != 1:
-        raise SystemExit("explorer_template.html: could not find the end of the page markup")
-    body = body.replace(marker, FOOT_LINKS)
+    if body.count("/*__DATA__*/null") != 1:
+        raise SystemExit("explorer_template.html: could not find the data placeholder")
     html = HEAD + body.replace("/*__DATA__*/null", blob) + TAIL
     with open(EXPLORER_PATH, "w", encoding="utf-8") as fh:
         fh.write(html)

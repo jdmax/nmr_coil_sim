@@ -1,64 +1,74 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="g-nmr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NMR Coil Raster Explorer</title>
 <meta name="description" content="Simulate cw-NMR coils on polarized target cells: raster sampling, deuteron signal bias, and tunability, computed in the browser with Pyodide.">
 <meta name="author" content="J. Maxwell">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://jmaxwell.org/theme.css">
+<script src="https://jmaxwell.org/theme.js"></script>
 <link rel="stylesheet" href="style.css">
-<style>html, body { margin: 0; } body { font-size: 14px; } [hidden] { display: none !important; }</style>
+<style>[hidden] { display: none !important; }</style>
 </head>
 <body>
 
 
-<div class="wrap">
-  <header>
-    <h1>NMR Coil Raster Explorer</h1>
-    <p>How much of a cw-NMR signal comes from the material the beam actually hits, what that does to deuteron
-      polarization measurements, and whether a coil can be tuned. Drag the raster on the cross-section map; every number
-      recomputes from B<sub>T</sub>² field maps (CLAS Note Eq. 3, with B₀ along the beam). New coils are computed in your
-      browser with the same Python code as the
-      <a href="https://github.com/jdmax/nmr_coil_sim">nmr_coil_sim</a> repository. For the preset coils without
-      loading Python, open the <a href="explorer.html">single-file explorer</a>.</p>
-  </header>
+<header class="site-header compact">
+  <div class="wrap">
+    <div>
+      <h1>NMR Coil Raster Explorer</h1>
+      <p class="role">How much of a cw-NMR signal comes from the material the beam actually hits, what that does to deuteron
+        polarization measurements, and whether a coil can be tuned.</p>
+    </div>
+    <ul class="links">
+      <li><a href="https://jmaxwell.org/">← jmaxwell.org</a></li>
+      <li><a href="explorer.html">Single-file explorer</a></li>
+      <li><a href="https://github.com/jdmax/nmr_coil_sim">Source</a></li>
+    </ul>
+  </div>
+</header>
 
+<main class="app">
+  <section class="panel" aria-label="Simulation settings">
+  <p class="intro">Drag the raster on the cross-section map; every number recomputes from B<sub>T</sub>² field maps
+    (CLAS Note Eq. 3, with B₀ along the beam). New coils are computed in your browser with the same Python code as the
+    <a href="https://github.com/jdmax/nmr_coil_sim">nmr_coil_sim</a> repository. For the preset coils without
+    loading Python, open the <a href="explorer.html">single-file explorer</a>.</p>
   <div class="controls" role="group" aria-label="Simulation settings">
     <div class="ctl">
-      <span class="eyebrow">Target cell</span>
+      <span class="label">Target cell</span>
       <div class="seg" id="cellSeg"></div>
     </div>
     <div class="ctl" style="flex: 1 1 260px;">
-      <label class="eyebrow" for="coilSel">Coil</label>
+      <label class="label" for="coilSel">Coil</label>
       <select id="coilSel"></select>
     </div>
     <div class="ctl">
-      <label class="eyebrow" for="rasterR">Raster diameter <span class="mono" id="rasterVal"></span></label>
+      <label class="label" for="rasterR">Raster diameter <span class="mono" id="rasterVal"></span></label>
       <input type="range" id="rasterR" min="4" max="15" step="0.5" value="12">
     </div>
     <div class="ctl">
-      <span class="eyebrow">Raster center (mm)</span>
+      <span class="label">Raster center (mm)</span>
       <div class="row">
-        <label class="hint" for="offX">x</label><input type="number" id="offX" step="0.1" value="0">
-        <label class="hint" for="offY">y</label><input type="number" id="offY" step="0.1" value="0">
+        <label class="meta" for="offX">x</label><input type="number" id="offX" step="0.1" value="0">
+        <label class="meta" for="offY">y</label><input type="number" id="offY" step="0.1" value="0">
       </div>
     </div>
     <div class="ctl">
-      <span class="eyebrow">Presets</span>
+      <span class="label">Presets</span>
       <div class="row">
         <button class="btn" id="btnCenter" type="button">Center</button>
         <button class="btn" id="btnFig8" type="button">Fig. 8: 1 mm away from coil</button>
       </div>
     </div>
-    <p class="coil-note" id="coilNote"></p>
+    <p class="coil-note meta" id="coilNote"></p>
   </div>
+  </section>
 
 
   <section class="panel" aria-labelledby="desHead">
-    <div class="card-head">
+    <div class="panel-head">
       <h2 id="desHead">Design a coil</h2>
       <span class="status" id="pyStatus" role="status"><i class="dot busy" id="pyDot"></i><span id="pyText">Loading Python (Pyodide)…</span></span>
     </div>
@@ -67,12 +77,12 @@
       browser only: other visitors don't see them, and they don't carry over to another browser or device. Remove
       one with × in the tuning table.</p>
     <div class="designer">
-      <div class="ctl"><label class="eyebrow" for="dType">Geometry</label><select id="dType"></select></div>
-      <div class="ctl" style="grid-column: span 2;"><label class="eyebrow" for="dName">Name</label><input type="text" id="dName"></div>
-      <div class="ctl"><label class="eyebrow" for="dCellD">Cell diameter (mm)</label><input type="number" id="dCellD" step="0.5" min="4"></div>
-      <div class="ctl"><label class="eyebrow" for="dCellL">Cell length (mm)</label><input type="number" id="dCellL" step="1" min="5"></div>
+      <div class="ctl"><label class="label" for="dType">Geometry</label><select id="dType"></select></div>
+      <div class="ctl" style="grid-column: span 2;"><label class="label" for="dName">Name</label><input type="text" id="dName"></div>
+      <div class="ctl"><label class="label" for="dCellD">Cell diameter (mm)</label><input type="number" id="dCellD" step="0.5" min="4"></div>
+      <div class="ctl"><label class="label" for="dCellL">Cell length (mm)</label><input type="number" id="dCellL" step="1" min="5"></div>
     </div>
-    <div class="subhead">Dimensions</div>
+    <div class="label">Dimensions</div>
     <div class="designer" id="dParams"></div>
     <div class="designer-actions">
       <button class="btn primary" id="btnCompute" type="button" disabled>Compute and add</button>
@@ -84,10 +94,10 @@
   </section>
 
   <div class="stage">
-    <div class="card">
-      <div class="card-head">
+    <div class="panel">
+      <div class="panel-head">
         <h2>B<sub>T</sub>² on the cell surface</h2>
-        <span class="hint">Drag to rotate · beam along z</span>
+        <span class="meta">Drag to rotate · beam along z</span>
       </div>
       <div class="canvas-box"><canvas id="view3d" tabindex="0" aria-label="3D view of the coil and the transverse field on the target cell surface"></canvas></div>
       <div class="cbar" aria-hidden="true">
@@ -99,10 +109,10 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-head">
+    <div class="panel">
+      <div class="panel-head">
         <h2>B<sub>T</sub>² averaged across all z</h2>
-        <span class="hint">Drag the white circle · arrow keys nudge 0.1 mm</span>
+        <span class="meta">Drag the white circle · arrow keys nudge 0.1 mm</span>
       </div>
       <div class="canvas-box"><canvas id="map" tabindex="0" aria-label="Cross-section map with draggable beam raster"></canvas></div>
       <div class="cbar" aria-hidden="true">
@@ -112,10 +122,10 @@
           <div class="ticks"><span>0</span><span>1</span><span>2</span><span>≥3</span></div>
         </div>
       </div>
-      <div class="readout">
+      <div class="readout-row">
         <div>
-          <div class="eyebrow">Signal from raster</div>
-          <div class="big" id="fracBig">–</div>
+          <div class="label">Signal from raster</div>
+          <div class="readout" id="fracBig">–</div>
         </div>
         <dl>
           <dt>Uniform-coil ceiling</dt><dd id="ceil">–</dd>
@@ -136,11 +146,11 @@
     <div class="dgrid">
       <div class="dctl">
         <div class="ctl">
-          <label class="eyebrow" for="pIn">Rastered core P <span class="mono" id="pInVal"></span></label>
+          <label class="label" for="pIn">Rastered core P <span class="mono" id="pInVal"></span></label>
           <input type="range" id="pIn" min="-0.9" max="0.9" step="0.01" value="0.30">
         </div>
         <div class="ctl">
-          <label class="eyebrow" for="pOut">Unrastered shell P <span class="mono" id="pOutVal"></span></label>
+          <label class="label" for="pOut">Unrastered shell P <span class="mono" id="pOutVal"></span></label>
           <input type="range" id="pOut" min="-0.9" max="0.9" step="0.01" value="0.45">
         </div>
         <div class="dread" aria-live="polite">
@@ -159,10 +169,10 @@
       <div style="min-width:0; display:flex; flex-direction:column; gap:8px;">
         <div class="canvas-box wide"><canvas id="dsig" aria-label="Simulated deuteron NMR signal with its two parts and the peak fit"></canvas></div>
         <div class="legend-line" style="margin-top:0">
-          <span style="color:var(--ink)"><i class="sw" style="background:var(--ink)"></i>signal seen by coil</span>
-          <span style="color:var(--copper)"><i class="sw dash"></i><span style="color:var(--muted)">rastered core × f</span></span>
-          <span style="color:var(--shell)"><i class="sw dash"></i><span style="color:var(--muted)">shell × (1 − f)</span></span>
-          <span style="color:var(--fitc)"><i class="sw dot"></i><span style="color:var(--muted)">single-r peak fit</span></span>
+          <span style="color:var(--ink)"><i class="sw line"></i>signal seen by coil</span>
+          <span style="color:var(--accent)"><i class="sw dash"></i><span style="color:var(--muted)">rastered core × f</span></span>
+          <span style="color:var(--ink)"><i class="sw dot"></i><span style="color:var(--muted)">shell × (1 − f)</span></span>
+          <span style="color:var(--muted)"><i class="sw dash"></i><span style="color:var(--muted)">single-r peak fit</span></span>
         </div>
       </div>
     </div>
@@ -198,13 +208,13 @@
       the whole-cell signal times f. As in RGC, the deuteron tank is cold (C and R beside the coil) and the proton tank warm (C
       and R in the Q-meter, nλ/2 cable to the coil). The resistances, cable loss and lead inductances are placeholders: set them so the RGC rows match measured Q-curves.</p>
     <div class="sigctl">
-      <div class="ctl"><label class="eyebrow" for="sigRd">Deuteron R (Ω)</label><input type="number" id="sigRd" step="0.1" min="0"></div>
-      <div class="ctl"><label class="eyebrow" for="sigHd">Deuteron leads (nH)</label><input type="number" id="sigHd" step="5" min="0"></div>
-      <div class="ctl"><label class="eyebrow" for="sigLp">Proton cable loss (dB)</label><input type="number" id="sigLp" step="0.05" min="0"></div>
-      <div class="ctl"><label class="eyebrow" for="sigRp">Proton R (Ω)</label><input type="number" id="sigRp" step="0.1" min="0"></div>
-      <div class="ctl"><label class="eyebrow" for="sigHp">Proton leads (nH)</label><input type="number" id="sigHp" step="5" min="0"></div>
+      <div class="ctl"><label class="label" for="sigRd">Deuteron R (Ω)</label><input type="number" id="sigRd" step="0.1" min="0"></div>
+      <div class="ctl"><label class="label" for="sigHd">Deuteron leads (nH)</label><input type="number" id="sigHd" step="5" min="0"></div>
+      <div class="ctl"><label class="label" for="sigLp">Proton cable loss (dB)</label><input type="number" id="sigLp" step="0.05" min="0"></div>
+      <div class="ctl"><label class="label" for="sigRp">Proton R (Ω)</label><input type="number" id="sigRp" step="0.1" min="0"></div>
+      <div class="ctl"><label class="label" for="sigHp">Proton leads (nH)</label><input type="number" id="sigHp" step="5" min="0"></div>
     </div>
-    <p class="hint" id="sigRef"></p>
+    <p class="meta" id="sigRef"></p>
     <div class="scroll">
       <table>
         <thead>
@@ -222,7 +232,7 @@
     <p>The NMR signal sits on top of the Q-curve, the Q-meter's response to the sweep with no polarization. The polarization comes
       from the signal after that background is subtracted, so a deep or tilted Q-curve under a small signal makes the measurement
       harder. Here the selected coil is put in the series Q-meter circuit of
-      <a href="https://jdmax.github.io/QMeterSim">QMeterSim</a> (after Court and Houlden): 1 V RF through R<sub>CC</sub> = 681 Ω,
+      <a href="https://jmaxwell.org/QMeterSim">QMeterSim</a> (after Court and Houlden): 1 V RF through R<sub>CC</sub> = 681 Ω,
       a 50 Ω detector, and either a cold tank (C and R beside the coil) or a warm tank with an n·λ/2 cable between C and the
       coil. The tune is good in each case: C cancels the tank reactance at the Larmor frequency, and the detector phase centers
       the Q-curve's peak there, taking out the tilt the cable's loss adds. As in QMeterSim, the output is −Re: the Q-curve
@@ -231,15 +241,15 @@
     <div class="dgrid">
       <div class="dctl">
         <div class="ctl">
-          <span class="eyebrow">Nucleus</span>
+          <span class="label">Nucleus</span>
           <div class="seg" id="qcNuc"><button type="button" data-v="p">Proton</button><button type="button" data-v="d">Deuteron</button></div>
         </div>
         <div class="ctl">
-          <label class="eyebrow" for="qcCab">Tank and coil cable</label>
+          <label class="label" for="qcCab">Tank and coil cable</label>
           <select id="qcCab"></select>
         </div>
         <div class="ctl">
-          <span class="eyebrow">Polarization</span>
+          <span class="label">Polarization</span>
           <div class="seg" id="qcPol"><button type="button" data-v="te">Thermal equilibrium</button><button type="button" data-v="dnp">Enhanced</button></div>
         </div>
         <div class="dread" aria-live="polite">
@@ -257,13 +267,13 @@
       <div style="min-width:0; display:flex; flex-direction:column; gap:8px;">
         <div class="canvas-box qc"><canvas id="qcRaw" aria-label="Simulated Q-meter output: the Q-curve alone and with the NMR signal"></canvas></div>
         <div class="legend-line" style="margin-top:0">
-          <span style="color:var(--ink)"><i class="sw" style="background:var(--ink)"></i>Q-meter output with signal</span>
-          <span style="color:var(--shell)"><i class="sw dash"></i><span style="color:var(--muted)">Q-curve alone</span></span>
+          <span style="color:var(--ink)"><i class="sw line"></i>Q-meter output with signal</span>
+          <span style="color:var(--muted)"><i class="sw dash"></i><span style="color:var(--muted)">Q-curve alone</span></span>
         </div>
         <div class="canvas-box qc"><canvas id="qcSub" aria-label="Signal after subtracting the Q-curve, with the Q-curve shape for scale"></canvas></div>
         <div class="legend-line" style="margin-top:0">
-          <span style="color:var(--copper)"><i class="sw"></i><span style="color:var(--muted)">signal, Q-curve subtracted</span></span>
-          <span style="color:var(--shell)"><i class="sw dash"></i><span style="color:var(--muted)">Q-curve minus its center value (runs off scale when it dwarfs the signal)</span></span>
+          <span style="color:var(--accent)"><i class="sw line"></i><span style="color:var(--muted)">signal, Q-curve subtracted</span></span>
+          <span style="color:var(--muted)"><i class="sw dash"></i><span style="color:var(--muted)">Q-curve minus its center value (runs off scale when it dwarfs the signal)</span></span>
         </div>
       </div>
     </div>
@@ -287,8 +297,8 @@
     </div>
   </section>
 
-  <section class="notes">
-    <h3>What the model does and doesn't include</h3>
+  <details class="panel notes">
+    <summary>What the model does and doesn't include</summary>
     <ul>
       <li>Quasi-static Biot–Savart fields of thin-wire models, with the currents imposed. Birdcages sit in their ideal
         uniform mode; Alderman–Grant strips share current evenly across 5 filaments. No eddy currents in the bath,
@@ -317,7 +327,7 @@
         and, for a warm tank, the nλ/2 cable loss to first order. Birdcages count as one lumped inductor; tuned by their
         own capacitors and matched to the line, they would lose less. The proton numbers also assume the coil is short
         compared with λ (see "Wire run / λ"). C includes the leads; for birdcages it is per rung.</li>
-      <li>The Q-curve section ports the circuit of <a href="https://jdmax.github.io/QMeterSim">QMeterSim</a> with supply,
+      <li>The Q-curve section ports the circuit of <a href="https://jmaxwell.org/QMeterSim">QMeterSim</a> with supply,
         signal and reference lines of zero length, no stray capacitance, and the coil cable as a 50 Ω lossy line
         (velocity factor 0.78). The cold tank has no cable inside the tank. The signal enters as absorption only,
         Z<sub>L</sub> = jωL(1 + ηχ) with χ = −jχ″ (SI). χ″ is normalized by ∫χ″ df = (π/2) f<sub>0</sub>χ<sub>0</sub>, with
@@ -326,15 +336,16 @@
         shape above. Thermal equilibrium is at 1.0 K; enhanced is P = 0.90 for protons and 0.40 for deuterons. The model
         includes the Q-meter's nonlinearity in χ″, so very large signals bend.</li>
     </ul>
-  </section>
-  <footer class="site"><a href="explorer.html">Single-file explorer</a> (preset coils only, no Python; works offline).
-    Source, offline scripts and validation tests:
-    <a href="https://github.com/jdmax/nmr_coil_sim">github.com/jdmax/nmr_coil_sim</a>.
-    Deuteron lineshape from <a href="https://github.com/jdmax/DeuteronPeakFit">DeuteronPeakFit</a>.<br>
-    By <a href="https://orcid.org/0000-0003-2710-4646">J. Maxwell</a>. © 2026 J. Maxwell,
-    <a href="https://github.com/jdmax/nmr_coil_sim/blob/main/LICENSE">MIT license</a>.</footer>
+  </details>
+</main>
 
-</div>
+<footer class="site-footer">
+  <p>&copy; 2026 <a href="https://jmaxwell.org/">James Davis Maxwell</a></p>
+  <p><a href="explorer.html">Single-file explorer</a> (preset coils only, no Python) &middot;
+    Source, offline scripts and validation tests on <a href="https://github.com/jdmax/nmr_coil_sim">GitHub</a> &middot;
+    Deuteron lineshape from <a href="https://github.com/jdmax/DeuteronPeakFit">DeuteronPeakFit</a> &middot;
+    <a href="https://github.com/jdmax/nmr_coil_sim/blob/main/LICENSE">MIT license</a></p>
+</footer>
 
 
 <script src="app.js" defer></script>

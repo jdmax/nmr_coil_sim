@@ -133,7 +133,7 @@ function drawMap() {
   const c = coil(), m = c.map, R = g.R;
   const X = x => g.cx + x * g.s, Y = y => g.cy - y * g.s;
   // grid
-  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-mono")}`;
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--mono")}`;
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   for (let t = -Math.floor(g.ext / 5) * 5; t <= g.ext; t += 5) {
     ctx.beginPath(); ctx.moveTo(X(t), Y(-g.ext)); ctx.lineTo(X(t), Y(g.ext)); ctx.stroke();
@@ -158,12 +158,12 @@ function drawMap() {
     if ((za - 1e-4) * (zb - 1e-4) >= 0) continue;
     const t = (1e-4 - za) / (zb - za), x = seg[a] + t * (seg[a + 3] - seg[a]), y = seg[a + 1] + t * (seg[a + 4] - seg[a + 1]);
     if (Math.abs(x) < g.ext && Math.abs(y) < g.ext) {
-      anyIn = true; ctx.fillStyle = css("--copper");
+      anyIn = true; ctx.fillStyle = css("--accent");
       ctx.beginPath(); ctx.arc(X(x), Y(y), 2.2 + 1.6 * Math.min(1, cur[k]), 0, 2 * Math.PI); ctx.fill();
     } else if (y > g.ext) coilAbove = Math.max(coilAbove, y);
   }
   if (coilAbove) {
-    ctx.fillStyle = css("--copper"); ctx.font = `600 12px ${css("--f-body")}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = css("--accent"); ctx.font = `600 12px ${css("--sans")}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
     ctx.fillText(`▲ coil plane ${coilAbove.toFixed(0)} mm above axis`, X(0), Y(g.ext) + 6);
   }
   // raster
@@ -175,7 +175,7 @@ function drawMap() {
   ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(X(st.ox), Y(st.oy), 3, 0, 2 * Math.PI); ctx.fill();
   ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = 1; ctx.stroke();
   // axis labels
-  ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-body")}`; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+  ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--sans")}`; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
   ctx.fillText("x (mm) →", g.W - 6, g.H - 4);
   ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("↑ y (mm)", 6, 4);
 }
@@ -264,14 +264,14 @@ function draw3d() {
     items.push({ t: 2, d: (a[2] + b[2]) / 2 + 0.2, a: prj(a), b: prj(b) });
   }
   items.sort((u, v) => u.d - v.d);   // far (negative z after rotation toward viewer = +z) first
-  const copper = css("--copper");
+  const wire = css("--accent");
   for (const it of items) {
     if (it.t === 0) {
       const c = `rgb(${it.col[0]},${it.col[1]},${it.col[2]})`;
       ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 0.6;
       ctx.beginPath(); ctx.moveTo(...it.pts[0]); for (let k = 1; k < 4; k++) ctx.lineTo(...it.pts[k]); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (it.t === 1) {
-      ctx.strokeStyle = copper; ctx.lineWidth = it.w; ctx.lineCap = it.inside ? "butt" : "round";
+      ctx.strokeStyle = wire; ctx.lineWidth = it.w; ctx.lineCap = it.inside ? "butt" : "round";
       ctx.setLineDash(it.inside ? [4, 3] : []);
       ctx.beginPath(); ctx.moveTo(...it.a); ctx.lineTo(...it.b); ctx.stroke();
       ctx.setLineDash([]);
@@ -281,8 +281,8 @@ function draw3d() {
     }
   }
   // axis triad
-  const o = [44, H - 40], ink = css("--ink-2");
-  ctx.font = `600 11px ${css("--f-body")}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const o = [44, H - 40], ink = css("--muted");
+  ctx.font = `600 11px ${css("--sans")}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   for (const [v, lab] of [[[1, 0, 0], "x"], [[0, 1, 0], "y"], [[0, 0, 1], "z beam"]]) {
     const r = rot(v); ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + r[0] * 24, o[1] - r[1] * 24); ctx.stroke();
@@ -422,21 +422,21 @@ function drawDeut(f, r) {
   let mx = 0, mn = 0; for (let i = 0; i < DS.n; i++) { mx = Math.max(mx, Math.abs(r.y[i])); }
   const norm = 1 / mx;
   const series = [
-    { y: Array.from(d.Sin, v => v * f * norm), col: css("--copper"), w: 1.6, dash: [6, 4] },
-    { y: Array.from(d.Sout, v => v * (1 - f) * norm), col: css("--shell"), w: 1.6, dash: [6, 4] },
+    { y: Array.from(d.Sin, v => v * f * norm), col: css("--accent"), w: 1.6, dash: [6, 4] },
+    { y: Array.from(d.Sout, v => v * (1 - f) * norm), col: css("--ink"), w: 1.6, dash: [2, 3] },
     { y: Array.from(r.y, v => v * norm), col: css("--ink"), w: 2.2, dash: [] },
-    { y: Array.from(r.fitY, v => v * norm), col: css("--fitc"), w: 1.6, dash: [2, 3] },
+    { y: Array.from(r.fitY, v => v * norm), col: css("--muted"), w: 1.6, dash: [4, 4] },
   ];
   for (const s of series) for (const v of s.y) { mn = Math.min(mn, v); }
   const ymin = Math.min(-0.05, mn * 1.05), ymax = 1.08;
   const X = w => padL + (w - x0) / (x1 - x0) * (W - padL - padR), Y = v => padT + (ymax - v) / (ymax - ymin) * (H - padT - padB);
-  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-mono")}`;
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--mono")}`;
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   for (let t = 32.4; t <= 33.0001; t += 0.1) { ctx.beginPath(); ctx.moveTo(X(t), Y(ymax)); ctx.lineTo(X(t), Y(ymin)); ctx.stroke(); ctx.fillText(t.toFixed(1), X(t), H - padB + 6); }
   ctx.textAlign = "right"; ctx.textBaseline = "middle";
   for (const t of [0, 0.5, 1]) { ctx.beginPath(); ctx.moveTo(padL, Y(t)); ctx.lineTo(W - padR, Y(t)); ctx.stroke(); ctx.fillText(t.toFixed(1), padL - 6, Y(t)); }
   ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(W - padR, Y(0)); ctx.stroke();
-  ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-body")}`;
+  ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--sans")}`;
   ctx.fillText("frequency (MHz)", W - padR, H - 2);
   ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, W - padL - padR, H - padT - padB); ctx.clip();
   for (const s of series) {
@@ -620,14 +620,14 @@ function plotLines(cv, x, series, opt) {
   const yt = niceTicks(mn / us, mx / us, 4), dec = Math.max(0, -Math.floor(Math.log10(yt.step) + 1e-9));
   const x0 = x[0], x1 = x[x.length - 1], padL = 58, padR = 16, padT = 12, padB = 38;
   const X = f => padL + (f - x0) / (x1 - x0) * (W - padL - padR), Y = v => padT + (mx - v) / (mx - mn) * (H - padT - padB);
-  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-mono")}`;
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--mono")}`;
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   const xt = niceTicks(x0, x1, 4), xdec = Math.max(0, -Math.floor(Math.log10(xt.step) + 1e-9));
   for (const t of xt.ticks) { ctx.beginPath(); ctx.moveTo(X(t), padT); ctx.lineTo(X(t), H - padB); ctx.stroke(); ctx.fillText(t.toFixed(xdec), X(t), H - padB + 6); }
   ctx.textAlign = "right"; ctx.textBaseline = "middle";
   for (const t of yt.ticks) { ctx.beginPath(); ctx.moveTo(padL, Y(t * us)); ctx.lineTo(W - padR, Y(t * us)); ctx.stroke(); ctx.fillText(t.toFixed(dec), padL - 6, Y(t * us)); }
   if (mn < 0 && mx > 0) { ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(W - padR, Y(0)); ctx.stroke(); }
-  ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-body")}`;
+  ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--sans")}`;
   ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText("frequency (MHz)", W - padR, H - 2);
   ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(`${opt.label} (${ul})`, padL + 6, padT + 2);
   ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, W - padL - padR, H - padT - padB); ctx.clip();
@@ -672,12 +672,12 @@ function updateQC() {
   const ratio = Math.abs(smax) / depth;
   document.getElementById("qcR").textContent = Number.isFinite(ratio) ? num(ratio) : "–";
   plotLines(qcRaw, r.freq, [
-    { y: r.bg, col: css("--shell"), w: 1.6, dash: [6, 4] },
+    { y: r.bg, col: css("--ink"), w: 1.6, dash: [2, 3] },
     { y: r.tot, col: css("--ink"), w: 2 },
   ], { label: "Q-meter output" });
   plotLines(qcSub, r.freq, [
-    { y: shape, col: css("--shell"), w: 1.6, dash: [6, 4], scale: false },
-    { y: sig, col: css("--copper"), w: 2 },
+    { y: shape, col: css("--muted"), w: 1.6, dash: [4, 4], scale: false },
+    { y: sig, col: css("--accent"), w: 2 },
   ], { label: "after subtracting the Q-curve, scaled to the signal", zero: true });
 }
 for (const b of document.querySelectorAll("#qcNuc button")) b.addEventListener("click", () => { qc.nuc = b.dataset.v; buildCabOptions(); updateQC(); });
@@ -751,12 +751,12 @@ function renderParams(values) {
     const id = `dp_${p.key}`;
     const v = values && values[p.key] !== undefined ? values[p.key] : p.default;
     if (p.unit === "bool") {
-      wrap.innerHTML = `<label class="eyebrow" for="${id}">${p.label}</label>
+      wrap.innerHTML = `<label class="label" for="${id}">${p.label}</label>
         <select id="${id}"><option value="0">No</option><option value="1">Yes</option></select>`;
       wrap.querySelector("select").value = v ? "1" : "0";
     } else {
       const step = p.unit === "" ? 1 : 0.1;
-      wrap.innerHTML = `<label class="eyebrow" for="${id}">${p.label}${p.unit ? ` (${p.unit})` : ""}</label>
+      wrap.innerHTML = `<label class="label" for="${id}">${p.label}${p.unit ? ` (${p.unit})` : ""}</label>
         <input type="number" id="${id}" step="${step}" value="${v}">`;
     }
     dParams.appendChild(wrap);
@@ -906,7 +906,6 @@ new ResizeObserver(() => { drawMap(); draw3d(); }).observe(document.querySelecto
 new ResizeObserver(() => updateDeut(fraction(coil().map, st.rd / 2, st.ox, st.oy))).observe(dsCv);
 new ResizeObserver(() => updateQC()).observe(qcRaw);
 const rerender = () => { drawMap(); draw3d(); updateDeut(fraction(coil().map, st.rd / 2, st.ox, st.oy)); updateQC(); };
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerender);
-new MutationObserver(rerender).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+document.addEventListener("jdmax:themechange", rerender);
 
 })();

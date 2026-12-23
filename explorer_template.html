@@ -1,235 +1,210 @@
 <title>NMR Coil Raster Explorer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://jmaxwell.org/theme.css">
+<script src="https://jmaxwell.org/theme.js"></script>
+<script>document.documentElement.classList.add("g-nmr");</script>
 <style>
-/* Layout: an instrument page. Controls bar, then the two views side by side
-   (3D surface | draggable raster map), then the comparison and tuning tables. */
-:root {
-  --bg: #eef1f4;
-  --panel: #ffffff;
-  --ink: #15202b;
-  --ink-2: #485664;
-  --muted: #778492;
-  --line: #d6dde4;
-  --copper: #b4531b;
-  --copper-soft: #f6e4d8;
-  --ok: #1d7448;
-  --ok-soft: #dcefe4;
-  --warn: #8f5a00;
-  --warn-soft: #f7e9c9;
-  --bad: #b02a1d;
-  --bad-soft: #f8dcd8;
-  --track: #e3e8ed;
-  --canvas-bg: #f7f9fa;
-  --shell: #2a78d6;
-  --fitc: #148a5e;
-  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
-  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+/* Same rules as web/style.css: keep the two in step. */
+/* Site layout and widgets only. Colors, fonts, header, cells, controls and footer
+   come from https://jmaxwell.org/theme.css (see DESIGN.md in jdmax/jdmax.github.io).
+   Layout: a tool page. Controls panel, then the two views side by side
+   (3D surface | draggable raster map), then the deuteron, signal-size, Q-curve and tuning panels. */
+:root { --page-width: 1200px; }   /* tools may widen to 1200px */
+
+.app {
+  max-width: var(--page-width); margin: 0 auto;
+  padding: 1.5rem max(1.25rem, env(safe-area-inset-right, 0px)) 0 max(1.25rem, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 1.5rem;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e141a; --panel: #161f28; --ink: #e5ebf0; --ink-2: #b0bcc7; --muted: #7d8a97;
-    --line: #283440; --copper: #e5834a; --copper-soft: #3a2518; --ok: #5cc794; --ok-soft: #173326;
-    --warn: #e2a93f; --warn-soft: #382b12; --bad: #f0786a; --bad-soft: #3c1d19;
-    --track: #24303b; --canvas-bg: #111a22; --shell: #4d95ea; --fitc: #3dbd8a; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0e141a; --panel: #161f28; --ink: #e5ebf0; --ink-2: #b0bcc7; --muted: #7d8a97;
-  --line: #283440; --copper: #e5834a; --copper-soft: #3a2518; --ok: #5cc794; --ok-soft: #173326;
-  --warn: #e2a93f; --warn-soft: #382b12; --bad: #f0786a; --bad-soft: #3c1d19;
-  --track: #24303b; --canvas-bg: #111a22; --shell: #4d95ea; --fitc: #3dbd8a; color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.5;
-}
-.wrap {
-  max-width: 1240px; margin: 0 auto;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 20px 40px;
-  display: flex; flex-direction: column; gap: 18px;
-}
-header h1 {
-  font-family: var(--f-display); font-weight: 600; font-size: 1.9rem; letter-spacing: 0.005em;
-  margin: 0; text-wrap: balance;
-}
-header p { margin: 4px 0 0; color: var(--ink-2); max-width: 78ch; }
-.mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
-.eyebrow {
-  font-family: var(--f-display); font-weight: 500; font-size: 0.78rem; text-transform: uppercase;
-  letter-spacing: 0.09em; color: var(--muted);
-}
+.mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* panels */
+.panel { min-width: 0; }
+.panel > h2, .panel-head h2 { font-size: 1.15rem; line-height: 1.3; margin: 0 0 0.4rem; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem 1rem; flex-wrap: wrap; }
+.panel-head h2 { margin: 0; }
+.panel > p, .panel > .panel-head + p { margin: 0 0 1rem; color: var(--muted); max-width: 90ch; }
+.panel > p.intro { margin-bottom: 1.1rem; }
 
 /* controls */
-.controls {
-  display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
-}
+.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; }
 .ctl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ctl label, .ctl .eyebrow { margin: 0; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.seg button {
-  font: 500 0.9rem var(--f-body); color: var(--ink-2); background: transparent; border: 0;
-  padding: 7px 12px; cursor: pointer;
+.ctl label, .ctl .label { margin: 0; }
+.ctl .label .mono { text-transform: none; letter-spacing: 0; }
+select, input[type="number"], input[type="text"] {
+  color: var(--ink); background: var(--field); border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control); padding: 0.45rem 0.6rem; max-width: 100%; min-height: 40px;
+  font: 0.94rem var(--sans);
 }
-.seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed="true"] { background: var(--copper); color: #fff; }
-select, input[type="number"] {
-  font: 0.9rem var(--f-body); color: var(--ink); background: var(--panel);
-  border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; max-width: 100%;
-}
-input[type="number"] { width: 5.6em; font-family: var(--f-mono); }
-input[type="range"] { width: 200px; max-width: 100%; accent-color: var(--copper); }
-.btn {
-  font: 500 0.86rem var(--f-body); color: var(--ink); background: transparent;
-  border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; cursor: pointer;
-}
-.btn:hover { border-color: var(--copper); color: var(--copper); }
-button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible {
-  outline: 2px solid var(--copper); outline-offset: 2px;
-}
+input[type="number"] { width: 6em; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 200px; max-width: 100%; }
+.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn.primary:hover:not(:disabled) { color: var(--on-accent); filter: brightness(1.08); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.coil-note { color: var(--ink-2); font-size: 0.86rem; flex-basis: 100%; margin: -4px 0 0; max-width: 90ch; }
+.coil-note { flex-basis: 100%; margin: -4px 0 0; max-width: 90ch; }
 
 /* views */
-.stage { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.stage { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 @media (max-width: 880px) { .stage { grid-template-columns: 1fr; } }
-.card {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-  padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
-}
-.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.card-head h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.05rem; margin: 0; }
-.hint { color: var(--muted); font-size: 0.8rem; }
+.stage > .panel { display: flex; flex-direction: column; gap: 10px; }
 .canvas-box { position: relative; width: 100%; max-width: 100%; aspect-ratio: 1 / 1; }
 .canvas-box canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8px;
-  background: var(--canvas-bg); touch-action: none;
+  position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--radius-control);
+  background: var(--field); touch-action: none;
 }
 #map { cursor: grab; }
 #map.dragging { cursor: grabbing; }
 #view3d { cursor: grab; }
-.cbar { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); }
+.cbar { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
 .cbar .ramp { flex: 1; height: 10px; border-radius: 3px; }
-.cbar .ticks { display: flex; justify-content: space-between; font-family: var(--f-mono); }
+.cbar .ticks { display: flex; justify-content: space-between; font-family: var(--mono); }
 
-/* readout */
-.readout {
-  display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center;
-}
-.big {
-  font-family: var(--f-mono); font-weight: 500; font-size: 2.6rem; line-height: 1; color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.readout dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 0.86rem; }
-.readout dt { color: var(--muted); }
-.readout dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+/* the map's readout: tile on the left, details on the right */
+.readout-row { display: grid; grid-template-columns: auto 1fr; gap: 6px 22px; align-items: center; }
+.readout-row .readout { font-variant-numeric: tabular-nums; margin-top: 2px; }
+.readout-row dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 0.88rem; }
+.readout-row dt { color: var(--muted); }
+.readout-row dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* status chips: a dot in the status color with the word beside it */
 .chip {
-  display: inline-block; font: 500 0.74rem var(--f-body); border-radius: 999px; padding: 2px 9px;
-  white-space: nowrap; border: 1px solid transparent;
+  display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--ink); white-space: nowrap;
 }
-.chip.ok { color: var(--ok); background: var(--ok-soft); }
-.chip.warn { color: var(--warn); background: var(--warn-soft); }
-.chip.bad { color: var(--bad); background: var(--bad-soft); }
-.chip.neutral { color: var(--ink-2); background: var(--track); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); flex: none; }
+.chip.ok::before { background: var(--ok); }
+.chip.warn::before { background: var(--warn); }
+.chip.bad::before { background: var(--alarm); }
+.chip + .chip { margin-left: 0.6rem; }
 
 /* tables */
-section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-section.panel h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.15rem; margin: 0 0 2px; }
-section.panel > p { margin: 0 0 12px; color: var(--ink-2); max-width: 90ch; }
 .scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
 th {
-  text-align: left; font: 500 0.74rem var(--f-display); text-transform: uppercase; letter-spacing: 0.07em;
+  text-align: left; font: 600 0.72rem/1.4 var(--sans); text-transform: uppercase; letter-spacing: 0.1em;
   color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;
 }
 td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 tr:last-child td { border-bottom: 0; }
 td.num, th.num { text-align: right; }
+th.num { font-family: var(--sans); }
 tbody tr { cursor: pointer; }
-tbody tr:hover td { background: color-mix(in srgb, var(--copper) 5%, transparent); }
-tbody tr.sel td { background: color-mix(in srgb, var(--copper) 11%, transparent); }
-tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--copper); }
-.group { color: var(--muted); font-size: 0.76rem; display: block; }
-.sigctl { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; margin: 0 0 8px; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+tbody tr.sel td { background: var(--accent-soft); }
+tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent-rule); }
+.group { color: var(--muted); font-size: 0.8rem; display: block; }
+.rm {
+  font: 600 0.95rem/1 var(--sans); color: var(--muted); background: transparent;
+  border: 1px solid transparent; border-radius: var(--radius-tag); padding: 1px 6px; margin-left: 4px; cursor: pointer;
+}
+.rm:hover { color: var(--alarm); border-color: var(--alarm); }
+.sigctl { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; margin: 0 0 8px; }
 #sigRef { margin: 0 0 12px; }
 th.grp { text-align: center; }
 .barcell { min-width: 160px; width: 30%; }
-.bar { position: relative; height: 12px; background: var(--track); border-radius: 3px; }
-.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--copper); border-radius: 3px; }
-.bar .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: 0.55; }
-.legend-line { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+.bar { position: relative; height: 12px; background: var(--line); border-radius: 3px; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 3px; }
+.bar .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: 0.6; }
+
+/* plot legends: series 1 accent, series 2 ink, references muted dashed */
+.legend-line { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
 .legend-line span { display: inline-flex; align-items: center; gap: 6px; }
-.sw { width: 14px; height: 8px; border-radius: 2px; background: var(--copper); display: inline-block; }
-.sw.tick { width: 2px; height: 12px; background: var(--ink); opacity: 0.55; }
-.notes { color: var(--ink-2); font-size: 0.84rem; max-width: 95ch; }
-.notes h3 { font-family: var(--f-display); font-size: 0.95rem; margin: 0 0 4px; color: var(--ink); }
-.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
-.dgrid { display: grid; grid-template-columns: minmax(250px, 320px) 1fr; gap: 18px; align-items: start; }
+.sw { width: 14px; height: 8px; border-radius: 2px; background: var(--accent); display: inline-block; }
+.sw.tick { width: 2px; height: 12px; background: var(--ink); opacity: 0.6; }
+.sw.dash { background: none; border-top: 2px dashed currentColor; height: 0; width: 18px; border-radius: 0; }
+.sw.dot { background: none; border-top: 2px dotted currentColor; height: 0; width: 18px; border-radius: 0; }
+.sw.line { background: none; border-top: 2px solid currentColor; height: 0; width: 18px; border-radius: 0; }
+
+/* readout grids beside the plots */
+.dgrid { display: grid; grid-template-columns: minmax(250px, 320px) 1fr; gap: 1.5rem; align-items: start; }
 @media (max-width: 880px) { .dgrid { grid-template-columns: 1fr; } }
 .dctl { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .dctl input[type="range"] { width: 100%; }
-.dread { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 12px; font-size: 0.88rem; align-items: baseline; }
-.dread .k { color: var(--ink-2); }
-.dread .v { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
-.dread .e { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); font-size: 0.8rem; }
-.dread .hdr { font: 500 0.72rem var(--f-display); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+.dread { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 12px; font-size: 0.93rem; align-items: baseline; }
+.dread .k { color: var(--ink); }
+.dread .v { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.dread .e { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); font-size: 0.85rem; }
+.dread .hdr { font: 600 0.72rem/1.4 var(--sans); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 .dread .strong { font-weight: 600; color: var(--ink); }
 .dread hr { grid-column: 1 / -1; border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .canvas-box.wide { aspect-ratio: 16 / 10; }
-.sw.dash { background: none; border-top: 2px dashed currentColor; height: 0; width: 18px; border-radius: 0; }
-.sw.dot { background: none; border-top: 2px dotted currentColor; height: 0; width: 18px; border-radius: 0; }
+.canvas-box.qc { aspect-ratio: 2 / 1; min-height: 190px; }
+
+/* collapsible explanation panel */
+details.panel > summary {
+  font: 600 1.15rem/1.3 var(--serif); cursor: pointer; list-style: none;
+}
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary::before { content: "▸ "; color: var(--muted); }
+details.panel[open] > summary::before { content: "▾ "; }
+details.panel[open] > summary { margin-bottom: 0.6rem; }
+.notes ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink); font-size: 0.97rem; line-height: 1.45; max-width: 95ch; }
+
+/* designer */
+.designer { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px 16px; align-items: end; }
+.designer .ctl input[type="number"], .designer .ctl input[type="text"], .designer .ctl select { width: 100%; }
+.designer-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+.designer + .label { display: block; margin: 16px 0 8px; }
+.status { font-size: 0.88rem; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); display: inline-block; }
+.dot.ok { background: var(--ok); } .dot.busy { background: var(--warn); } .dot.err { background: var(--alarm); }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
-<div class="wrap">
-  <header>
-    <h1>NMR Coil Raster Explorer</h1>
-    <p>How much of a cw-NMR signal comes from the material the beam actually hits. Drag the raster on the
-      cross-section map; every number on the page recomputes from precomputed B<sub>T</sub>² field maps
-      (CLAS Note Eq. 3, with B₀ along the beam).</p>
-  </header>
+<header class="site-header compact">
+  <div class="wrap">
+    <div>
+      <h1>NMR Coil Raster Explorer</h1>
+      <p class="role">How much of a cw-NMR signal comes from the material the beam actually hits, for the preset coils.</p>
+    </div>
+    <ul class="links">
+      <li><a href="https://jmaxwell.org/">← jmaxwell.org</a></li>
+      <li><a href="https://jmaxwell.org/nmr_coil_sim/">Full explorer</a></li>
+      <li><a href="https://github.com/jdmax/nmr_coil_sim">Source</a></li>
+    </ul>
+  </div>
+</header>
 
+<main class="app">
+  <section class="panel" aria-label="Simulation settings">
+  <p class="intro">Drag the raster on the cross-section map; every number on the page recomputes from precomputed
+    B<sub>T</sub>² field maps (CLAS Note Eq. 3, with B₀ along the beam).</p>
   <div class="controls" role="group" aria-label="Simulation settings">
     <div class="ctl">
-      <span class="eyebrow">Target cell</span>
+      <span class="label">Target cell</span>
       <div class="seg" id="cellSeg"></div>
     </div>
     <div class="ctl" style="flex: 1 1 260px;">
-      <label class="eyebrow" for="coilSel">Coil</label>
+      <label class="label" for="coilSel">Coil</label>
       <select id="coilSel"></select>
     </div>
     <div class="ctl">
-      <label class="eyebrow" for="rasterR">Raster diameter <span class="mono" id="rasterVal"></span></label>
+      <label class="label" for="rasterR">Raster diameter <span class="mono" id="rasterVal"></span></label>
       <input type="range" id="rasterR" min="4" max="15" step="0.5" value="12">
     </div>
     <div class="ctl">
-      <span class="eyebrow">Raster center (mm)</span>
+      <span class="label">Raster center (mm)</span>
       <div class="row">
-        <label class="hint" for="offX">x</label><input type="number" id="offX" step="0.1" value="0">
-        <label class="hint" for="offY">y</label><input type="number" id="offY" step="0.1" value="0">
+        <label class="meta" for="offX">x</label><input type="number" id="offX" step="0.1" value="0">
+        <label class="meta" for="offY">y</label><input type="number" id="offY" step="0.1" value="0">
       </div>
     </div>
     <div class="ctl">
-      <span class="eyebrow">Presets</span>
+      <span class="label">Presets</span>
       <div class="row">
         <button class="btn" id="btnCenter" type="button">Center</button>
         <button class="btn" id="btnFig8" type="button">Fig. 8: 1 mm away from coil</button>
       </div>
     </div>
-    <p class="coil-note" id="coilNote"></p>
+    <p class="coil-note meta" id="coilNote"></p>
   </div>
+  </section>
 
   <div class="stage">
-    <div class="card">
-      <div class="card-head">
+    <div class="panel">
+      <div class="panel-head">
         <h2>B<sub>T</sub>² on the cell surface</h2>
-        <span class="hint">Drag to rotate · beam along z</span>
+        <span class="meta">Drag to rotate · beam along z</span>
       </div>
       <div class="canvas-box"><canvas id="view3d" tabindex="0" aria-label="3D view of the coil and the transverse field on the target cell surface"></canvas></div>
       <div class="cbar" aria-hidden="true">
@@ -241,10 +216,10 @@ th.grp { text-align: center; }
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-head">
+    <div class="panel">
+      <div class="panel-head">
         <h2>B<sub>T</sub>² averaged across all z</h2>
-        <span class="hint">Drag the white circle · arrow keys nudge 0.1 mm</span>
+        <span class="meta">Drag the white circle · arrow keys nudge 0.1 mm</span>
       </div>
       <div class="canvas-box"><canvas id="map" tabindex="0" aria-label="Cross-section map with draggable beam raster"></canvas></div>
       <div class="cbar" aria-hidden="true">
@@ -254,10 +229,10 @@ th.grp { text-align: center; }
           <div class="ticks"><span>0</span><span>1</span><span>2</span><span>≥3</span></div>
         </div>
       </div>
-      <div class="readout">
+      <div class="readout-row">
         <div>
-          <div class="eyebrow">Signal from raster</div>
-          <div class="big" id="fracBig">–</div>
+          <div class="label">Signal from raster</div>
+          <div class="readout" id="fracBig">–</div>
         </div>
         <dl>
           <dt>Uniform-coil ceiling</dt><dd id="ceil">–</dd>
@@ -278,11 +253,11 @@ th.grp { text-align: center; }
     <div class="dgrid">
       <div class="dctl">
         <div class="ctl">
-          <label class="eyebrow" for="pIn">Rastered core P <span class="mono" id="pInVal"></span></label>
+          <label class="label" for="pIn">Rastered core P <span class="mono" id="pInVal"></span></label>
           <input type="range" id="pIn" min="-0.9" max="0.9" step="0.01" value="0.30">
         </div>
         <div class="ctl">
-          <label class="eyebrow" for="pOut">Unrastered shell P <span class="mono" id="pOutVal"></span></label>
+          <label class="label" for="pOut">Unrastered shell P <span class="mono" id="pOutVal"></span></label>
           <input type="range" id="pOut" min="-0.9" max="0.9" step="0.01" value="0.45">
         </div>
         <div class="dread" aria-live="polite">
@@ -301,10 +276,10 @@ th.grp { text-align: center; }
       <div style="min-width:0; display:flex; flex-direction:column; gap:8px;">
         <div class="canvas-box wide"><canvas id="dsig" aria-label="Simulated deuteron NMR signal with its two parts and the peak fit"></canvas></div>
         <div class="legend-line" style="margin-top:0">
-          <span style="color:var(--ink)"><i class="sw" style="background:var(--ink)"></i>signal seen by coil</span>
-          <span style="color:var(--copper)"><i class="sw dash"></i><span style="color:var(--muted)">rastered core × f</span></span>
-          <span style="color:var(--shell)"><i class="sw dash"></i><span style="color:var(--muted)">shell × (1 − f)</span></span>
-          <span style="color:var(--fitc)"><i class="sw dot"></i><span style="color:var(--muted)">single-r peak fit</span></span>
+          <span style="color:var(--ink)"><i class="sw line"></i>signal seen by coil</span>
+          <span style="color:var(--accent)"><i class="sw dash"></i><span style="color:var(--muted)">rastered core × f</span></span>
+          <span style="color:var(--ink)"><i class="sw dot"></i><span style="color:var(--muted)">shell × (1 − f)</span></span>
+          <span style="color:var(--muted)"><i class="sw dash"></i><span style="color:var(--muted)">single-r peak fit</span></span>
         </div>
       </div>
     </div>
@@ -340,13 +315,13 @@ th.grp { text-align: center; }
       the whole-cell signal times f. As in RGC, the deuteron tank is cold (C and R beside the coil) and the proton tank warm (C
       and R in the Q-meter, nλ/2 cable to the coil). The resistances, cable loss and lead inductances are placeholders: set them so the RGC rows match measured Q-curves.</p>
     <div class="sigctl">
-      <div class="ctl"><label class="eyebrow" for="sigRd">Deuteron R (Ω)</label><input type="number" id="sigRd" step="0.1" min="0"></div>
-      <div class="ctl"><label class="eyebrow" for="sigHd">Deuteron leads (nH)</label><input type="number" id="sigHd" step="5" min="0"></div>
-      <div class="ctl"><label class="eyebrow" for="sigLp">Proton cable loss (dB)</label><input type="number" id="sigLp" step="0.05" min="0"></div>
-      <div class="ctl"><label class="eyebrow" for="sigRp">Proton R (Ω)</label><input type="number" id="sigRp" step="0.1" min="0"></div>
-      <div class="ctl"><label class="eyebrow" for="sigHp">Proton leads (nH)</label><input type="number" id="sigHp" step="5" min="0"></div>
+      <div class="ctl"><label class="label" for="sigRd">Deuteron R (Ω)</label><input type="number" id="sigRd" step="0.1" min="0"></div>
+      <div class="ctl"><label class="label" for="sigHd">Deuteron leads (nH)</label><input type="number" id="sigHd" step="5" min="0"></div>
+      <div class="ctl"><label class="label" for="sigLp">Proton cable loss (dB)</label><input type="number" id="sigLp" step="0.05" min="0"></div>
+      <div class="ctl"><label class="label" for="sigRp">Proton R (Ω)</label><input type="number" id="sigRp" step="0.1" min="0"></div>
+      <div class="ctl"><label class="label" for="sigHp">Proton leads (nH)</label><input type="number" id="sigHp" step="5" min="0"></div>
     </div>
-    <p class="hint" id="sigRef"></p>
+    <p class="meta" id="sigRef"></p>
     <div class="scroll">
       <table>
         <thead>
@@ -377,8 +352,8 @@ th.grp { text-align: center; }
     </div>
   </section>
 
-  <section class="notes">
-    <h3>What the model does and doesn't include</h3>
+  <details class="panel notes">
+    <summary>What the model does and doesn't include</summary>
     <ul>
       <li>Quasi-static Biot–Savart fields of thin-wire models, with the currents imposed. Birdcages sit in their ideal
         uniform mode; Alderman–Grant strips share current evenly across 5 filaments. No eddy currents in the bath,
@@ -406,8 +381,16 @@ th.grp { text-align: center; }
         own capacitors and matched to the line, they would lose less. The proton numbers also assume the coil is short
         compared with λ (see "Wire run / λ"). C includes the leads; for birdcages it is per rung.</li>
     </ul>
-  </section>
-</div>
+  </details>
+</main>
+
+<footer class="site-footer">
+  <p>&copy; 2026 <a href="https://jmaxwell.org/">James Davis Maxwell</a></p>
+  <p>Single-file version with the preset coils; to design and compute your own coils in the browser, use the
+    <a href="https://jmaxwell.org/nmr_coil_sim/">full explorer</a> &middot;
+    Source and tests on <a href="https://github.com/jdmax/nmr_coil_sim">GitHub</a> &middot;
+    <a href="https://github.com/jdmax/nmr_coil_sim/blob/main/LICENSE">MIT license</a></p>
+</footer>
 
 <script>
 const DATA = /*__DATA__*/null;
@@ -533,7 +516,7 @@ function drawMap() {
   const c = coil(), m = c.map, R = g.R;
   const X = x => g.cx + x * g.s, Y = y => g.cy - y * g.s;
   // grid
-  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-mono")}`;
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--mono")}`;
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   for (let t = -Math.floor(g.ext / 5) * 5; t <= g.ext; t += 5) {
     ctx.beginPath(); ctx.moveTo(X(t), Y(-g.ext)); ctx.lineTo(X(t), Y(g.ext)); ctx.stroke();
@@ -558,12 +541,12 @@ function drawMap() {
     if ((za - 1e-4) * (zb - 1e-4) >= 0) continue;
     const t = (1e-4 - za) / (zb - za), x = seg[a] + t * (seg[a + 3] - seg[a]), y = seg[a + 1] + t * (seg[a + 4] - seg[a + 1]);
     if (Math.abs(x) < g.ext && Math.abs(y) < g.ext) {
-      anyIn = true; ctx.fillStyle = css("--copper");
+      anyIn = true; ctx.fillStyle = css("--accent");
       ctx.beginPath(); ctx.arc(X(x), Y(y), 2.2 + 1.6 * Math.min(1, cur[k]), 0, 2 * Math.PI); ctx.fill();
     } else if (y > g.ext) coilAbove = Math.max(coilAbove, y);
   }
   if (coilAbove) {
-    ctx.fillStyle = css("--copper"); ctx.font = `600 12px ${css("--f-body")}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = css("--accent"); ctx.font = `600 12px ${css("--sans")}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
     ctx.fillText(`▲ coil plane ${coilAbove.toFixed(0)} mm above axis`, X(0), Y(g.ext) + 6);
   }
   // raster
@@ -575,7 +558,7 @@ function drawMap() {
   ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(X(st.ox), Y(st.oy), 3, 0, 2 * Math.PI); ctx.fill();
   ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = 1; ctx.stroke();
   // axis labels
-  ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-body")}`; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+  ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--sans")}`; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
   ctx.fillText("x (mm) →", g.W - 6, g.H - 4);
   ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("↑ y (mm)", 6, 4);
 }
@@ -664,14 +647,14 @@ function draw3d() {
     items.push({ t: 2, d: (a[2] + b[2]) / 2 + 0.2, a: prj(a), b: prj(b) });
   }
   items.sort((u, v) => u.d - v.d);   // far (negative z after rotation toward viewer = +z) first
-  const copper = css("--copper");
+  const wire = css("--accent");
   for (const it of items) {
     if (it.t === 0) {
       const c = `rgb(${it.col[0]},${it.col[1]},${it.col[2]})`;
       ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 0.6;
       ctx.beginPath(); ctx.moveTo(...it.pts[0]); for (let k = 1; k < 4; k++) ctx.lineTo(...it.pts[k]); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (it.t === 1) {
-      ctx.strokeStyle = copper; ctx.lineWidth = it.w; ctx.lineCap = it.inside ? "butt" : "round";
+      ctx.strokeStyle = wire; ctx.lineWidth = it.w; ctx.lineCap = it.inside ? "butt" : "round";
       ctx.setLineDash(it.inside ? [4, 3] : []);
       ctx.beginPath(); ctx.moveTo(...it.a); ctx.lineTo(...it.b); ctx.stroke();
       ctx.setLineDash([]);
@@ -681,8 +664,8 @@ function draw3d() {
     }
   }
   // axis triad
-  const o = [44, H - 40], ink = css("--ink-2");
-  ctx.font = `600 11px ${css("--f-body")}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const o = [44, H - 40], ink = css("--muted");
+  ctx.font = `600 11px ${css("--sans")}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   for (const [v, lab] of [[[1, 0, 0], "x"], [[0, 1, 0], "y"], [[0, 0, 1], "z beam"]]) {
     const r = rot(v); ctx.strokeStyle = ink; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + r[0] * 24, o[1] - r[1] * 24); ctx.stroke();
@@ -820,21 +803,21 @@ function drawDeut(f, r) {
   let mx = 0, mn = 0; for (let i = 0; i < DS.n; i++) { mx = Math.max(mx, Math.abs(r.y[i])); }
   const norm = 1 / mx;
   const series = [
-    { y: Array.from(d.Sin, v => v * f * norm), col: css("--copper"), w: 1.6, dash: [6, 4] },
-    { y: Array.from(d.Sout, v => v * (1 - f) * norm), col: css("--shell"), w: 1.6, dash: [6, 4] },
+    { y: Array.from(d.Sin, v => v * f * norm), col: css("--accent"), w: 1.6, dash: [6, 4] },
+    { y: Array.from(d.Sout, v => v * (1 - f) * norm), col: css("--ink"), w: 1.6, dash: [2, 3] },
     { y: Array.from(r.y, v => v * norm), col: css("--ink"), w: 2.2, dash: [] },
-    { y: Array.from(r.fitY, v => v * norm), col: css("--fitc"), w: 1.6, dash: [2, 3] },
+    { y: Array.from(r.fitY, v => v * norm), col: css("--muted"), w: 1.6, dash: [4, 4] },
   ];
   for (const s of series) for (const v of s.y) { mn = Math.min(mn, v); }
   const ymin = Math.min(-0.05, mn * 1.05), ymax = 1.08;
   const X = w => padL + (w - x0) / (x1 - x0) * (W - padL - padR), Y = v => padT + (ymax - v) / (ymax - ymin) * (H - padT - padB);
-  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-mono")}`;
+  ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--mono")}`;
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   for (let t = 32.4; t <= 33.0001; t += 0.1) { ctx.beginPath(); ctx.moveTo(X(t), Y(ymax)); ctx.lineTo(X(t), Y(ymin)); ctx.stroke(); ctx.fillText(t.toFixed(1), X(t), H - padB + 6); }
   ctx.textAlign = "right"; ctx.textBaseline = "middle";
   for (const t of [0, 0.5, 1]) { ctx.beginPath(); ctx.moveTo(padL, Y(t)); ctx.lineTo(W - padR, Y(t)); ctx.stroke(); ctx.fillText(t.toFixed(1), padL - 6, Y(t)); }
   ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(W - padR, Y(0)); ctx.stroke();
-  ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--f-body")}`;
+  ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillStyle = css("--muted"); ctx.font = `11px ${css("--sans")}`;
   ctx.fillText("frequency (MHz)", W - padR, H - 2);
   ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, W - padL - padR, H - padT - padB); ctx.clip();
   for (const s of series) {
@@ -977,6 +960,5 @@ buildControls(); build3d(); updateAll();
 new ResizeObserver(() => { drawMap(); draw3d(); }).observe(document.querySelector(".stage"));
 new ResizeObserver(() => updateDeut(fraction(coil().map, st.rd / 2, st.ox, st.oy))).observe(dsCv);
 const rerender = () => { drawMap(); draw3d(); updateDeut(fraction(coil().map, st.rd / 2, st.ox, st.oy)); };
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rerender);
-new MutationObserver(rerender).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+document.addEventListener("jdmax:themechange", rerender);
 </script>
