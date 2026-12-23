@@ -25,7 +25,7 @@ EXPLORER_PATH = "web/explorer.html"
 # script); this wraps it in a complete document for static hosting. The page's look comes from
 # https://jmaxwell.org/theme.css (group g-nmr), so the single file needs a network connection to be styled.
 HEAD = """<!doctype html>
-<html lang="en" class="g-nmr">
+<html lang="en" class="g-nmr" data-default-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
